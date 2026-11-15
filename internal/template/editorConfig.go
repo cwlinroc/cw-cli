@@ -26,6 +26,7 @@ insert_final_newline = true
 end_of_line = crlf
 
 [*.md]
+indent_size = 2
 trim_trailing_whitespace = false
 
 # C# files
