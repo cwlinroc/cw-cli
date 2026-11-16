@@ -8,6 +8,8 @@ import (
 	"os"
 	"unicode/utf8"
 
+	"cw/internal/file"
+
 	"github.com/charmbracelet/huh/spinner"
 	"github.com/spf13/cobra"
 	"golang.org/x/text/encoding/traditionalchinese"
@@ -104,7 +106,7 @@ func runUTF8Cmd(cmd *cobra.Command, args []string, policy bomPolicy, encoding st
 func convertAllFilesEncoding(policy bomPolicy, encoding string) {
 	fmt.Println("Converting all files in the current directory to " + encoding)
 
-	files, err := getAllProgramFiles()
+	files, err := file.GetAllProgramFiles()
 	if err != nil {
 		fmt.Println("Error getting all files: ", err)
 		return

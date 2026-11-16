@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 
+	"cw/internal/file"
+
 	"github.com/charmbracelet/huh/spinner"
 	"github.com/spf13/cobra"
 )
@@ -67,7 +69,7 @@ func tabCmdRun(cmd *cobra.Command, args []string) {
 }
 
 func convertAllTabsInDir(root string) error {
-	files, err := getAllProgramFilesInDir(root)
+	files, err := file.GetAllProgramFilesInDir(root)
 	if err != nil {
 		return err
 	}
