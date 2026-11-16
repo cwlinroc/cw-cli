@@ -274,14 +274,18 @@ func get_crlf_index(source []byte) []int {
 //------------------------------------------------------------
 
 func getAllProgramFiles() ([]string, error) {
-	var files []string
-
 	root, err := os.Getwd()
 	if err != nil {
 		return nil, err
 	}
 
-	err = filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
+	return getAllProgramFilesInDir(root)
+}
+
+func getAllProgramFilesInDir(root string) ([]string, error) {
+	var files []string
+
+	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
