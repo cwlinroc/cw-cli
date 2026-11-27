@@ -15,11 +15,12 @@ func init() {
 }
 
 var pathCmd = &cobra.Command{
-	Use:   "path",
-	Short: "Copy the current directory path to the clipboard",
-	Long:  `Copy the absolute path of the current working directory to the clipboard.`,
-	Args:  cobra.NoArgs,
-	Run:   pathCmdRun,
+	Use:     "path",
+	Aliases: []string{"dir"},
+	Short:   "Copy the current directory path to the clipboard",
+	Long:    `Copy the absolute path of the current working directory to the clipboard.`,
+	Args:    cobra.NoArgs,
+	Run:     pathCmdRun,
 }
 
 func pathCmdRun(cmd *cobra.Command, args []string) {

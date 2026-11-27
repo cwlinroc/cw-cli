@@ -8,6 +8,7 @@ Copy the absolute path of the current working directory to the clipboard.
 
 ```
 cw path
+cw dir
 ```
 
 ## Arguments
@@ -20,6 +21,7 @@ cw path
 
 ```sh
 cw path
+cw dir
 ```
 
 ## Notes

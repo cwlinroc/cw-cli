@@ -27,7 +27,7 @@ go build ./...
 | [`utf8`](docs/utf8.md)               | Convert files to UTF-8, stripping BOM or re-encoding from Big5            |
 | [`utf8-bom`](docs/utf8-bom.md)       | Convert files to UTF-8 with BOM, re-encoding from Big5 when needed        |
 | [`ss`](docs/ss.md)                   | Save a clipboard image to a PNG or BMP file _(Windows/macOS only)_        |
-| [`path`](docs/path.md)               | Copy the current directory path to the clipboard _(Windows/macOS only)_   |
+| [`path` / `dir`](docs/path.md)       | Copy the current directory path to the clipboard _(Windows/macOS only)_   |
 | [`timer`](docs/timer.md)             | Display a live countdown timer in the terminal                            |
 
 ## Quick start
