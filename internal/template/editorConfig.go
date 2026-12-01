@@ -29,6 +29,10 @@ end_of_line = lf
 indent_size = 2
 trim_trailing_whitespace = false
 
+# Files that should use CRLF line endings
+[*.{csv,bat,cmd,ps1,sln,slnx,csproj}]
+end_of_line = crlf
+
 # C# files
 [*.cs]
 
