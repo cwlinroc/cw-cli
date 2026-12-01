@@ -75,6 +75,17 @@ cw touch gitignore --go --py
 
 ---
 
+### `touch gitattribute`
+
+(Alias: `gitattributes`)
+
+```sh
+cw touch gitattribute
+# → writes .gitattributes in cwd
+```
+
+---
+
 ## Comparison: add vs touch
 
 |           | `add`                                 | `touch`                          |

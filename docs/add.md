@@ -134,4 +134,15 @@ If flags are provided, the CLI will write the customized gitignore immediately. 
 - `JS/TS` (npm/pnpm/yarn)
 - `Python`
 
+---
+
+### `add gitattribute`
+
+Creates a `.gitattributes` file. (Alias: `gitattributes`)
+
+```sh
+cw add gitattribute
+# prompts: pick directory → writes .gitattributes
+```
+
 

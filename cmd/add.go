@@ -22,6 +22,7 @@ func init() {
 	addCmd.AddCommand(addEditorConfigCmd)
 	addCmd.AddCommand(addClaudeCmd)
 	addCmd.AddCommand(addGitignoreCmd)
+	addCmd.AddCommand(addGitattributeCmd)
 
 	addGitignoreCmd.Flags().BoolVar(&addGitignoreNet, "net", false, "Include .NET ignore rules")
 	addGitignoreCmd.Flags().BoolVar(&addGitignoreDotnet, "dotnet", false, "Include .NET ignore rules")
@@ -265,6 +266,29 @@ func addGitignoreCmdRun(cmd *cobra.Command, args []string) {
 	err = template.GenerateGitignore(targetDirect, opts)
 	if err != nil {
 		fmt.Println("Error generating gitignore: ", err)
+		return
+	}
+}
+
+var addGitattributeCmd = &cobra.Command{
+	Use:     "gitattribute",
+	Aliases: []string{"gitattributes"},
+	Short:   "Add a new .gitattributes file under current directory",
+	Long:    `Add a new .gitattributes file under current directory. For example: cw add gitattribute`,
+	Args:    cobra.NoArgs,
+	Run:     addGitattributeCmdRun,
+}
+
+func addGitattributeCmdRun(cmd *cobra.Command, args []string) {
+	targetDir, err := file.PickDir(huhTheme)
+	if err != nil {
+		fmt.Println("Error getting direct: ", err)
+		return
+	}
+
+	err = template.GenerateGitattributes(targetDir)
+	if err != nil {
+		fmt.Println("Error generating .gitattributes file: ", err)
 		return
 	}
 }

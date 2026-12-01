@@ -23,6 +23,7 @@ func init() {
 	touchCmd.AddCommand(touchEditorConfigCmd)
 	touchCmd.AddCommand(touchClaudeCmd)
 	touchCmd.AddCommand(touchGitignoreCmd)
+	touchCmd.AddCommand(touchGitattributeCmd)
 
 	touchGitignoreCmd.Flags().BoolVar(&touchGitignoreNet, "net", false, "Include .NET ignore rules")
 	touchGitignoreCmd.Flags().BoolVar(&touchGitignoreDotnet, "dotnet", false, "Include .NET ignore rules")
@@ -241,6 +242,29 @@ func touchGitignoreCmdRun(cmd *cobra.Command, args []string) {
 	err = template.GenerateGitignore(targetDirect, opts)
 	if err != nil {
 		fmt.Println("Error generating gitignore: ", err)
+		return
+	}
+}
+
+var touchGitattributeCmd = &cobra.Command{
+	Use:     "gitattribute",
+	Aliases: []string{"gitattributes"},
+	Short:   "Add a new .gitattributes file under current directory",
+	Long:    `Add a new .gitattributes file under current directory. For example: cw touch gitattribute`,
+	Args:    cobra.NoArgs,
+	Run:     touchGitattributeCmdRun,
+}
+
+func touchGitattributeCmdRun(cmd *cobra.Command, args []string) {
+	targetDir, err := os.Getwd()
+	if err != nil {
+		fmt.Println("Error getting direct: ", err)
+		return
+	}
+
+	err = template.GenerateGitattributes(targetDir)
+	if err != nil {
+		fmt.Println("Error generating .gitattributes file: ", err)
 		return
 	}
 }

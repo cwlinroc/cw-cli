@@ -23,7 +23,7 @@ indent_size = 4
 charset = utf-8
 trim_trailing_whitespace = true
 insert_final_newline = true
-end_of_line = crlf
+end_of_line = lf
 
 [*.md]
 indent_size = 2
