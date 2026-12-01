@@ -4,8 +4,11 @@ Copyright © 2024 NAME HERE <EMAIL ADDRESS>
 package cmd
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"cw/internal/file"
 
@@ -19,118 +22,183 @@ func init() {
 
 	lfCmd.Flags().BoolP("all", "a", false, "Change all files in the current directory to LF")
 	crlfCmd.Flags().BoolP("all", "a", false, "Change all files in the current directory to CRLF")
+
+	lfCmd.Flags().Bool("auto", false, "Use end_of_line rules from .editorconfig in the current directory if present")
+	crlfCmd.Flags().Bool("auto", false, "Use end_of_line rules from .editorconfig in the current directory if present")
 }
 
 var lfCmd = &cobra.Command{
-	Use:   "lf",
-	Short: "change all files change line endings to LF",
-	Long:  `change all files change line endings to LF. For example: cw lf`,
-	Args:  cobra.RangeArgs(0, 1),
-	Run:   lfCmdRun,
+	Use:          "lf",
+	Short:        "change all files change line endings to LF",
+	Long:         `change all files change line endings to LF. For example: cw lf`,
+	Args:         cobra.RangeArgs(0, 1),
+	SilenceUsage: true,
+	RunE:         lfCmdRun,
 }
 
 var crlfCmd = &cobra.Command{
-	Use:   "crlf",
-	Short: "change all files change line endings to CRLF",
-	Long:  `change all files change line endings to CRLF. For example: cw crlf`,
-	Args:  cobra.RangeArgs(0, 1),
-	Run:   crlfCmdRun,
+	Use:          "crlf",
+	Short:        "change all files change line endings to CRLF",
+	Long:         `change all files change line endings to CRLF. For example: cw crlf`,
+	Args:         cobra.RangeArgs(0, 1),
+	SilenceUsage: true,
+	RunE:         crlfCmdRun,
 }
 
 //------------------------------------------------------------
 
-func lfCmdRun(cmd *cobra.Command, args []string) {
+func lfCmdRun(cmd *cobra.Command, args []string) error {
+	return runLineEndingCmd(cmd, args, file.EndOfLineLF)
+}
+
+func crlfCmdRun(cmd *cobra.Command, args []string) error {
+	return runLineEndingCmd(cmd, args, file.EndOfLineCRLF)
+}
+
+type unsupportedEndOfLineError struct {
+	path  string
+	value string
+}
+
+func (e *unsupportedEndOfLineError) Error() string {
+	return fmt.Sprintf("warning: %s resolves to unsupported end_of_line=%s; stopping conversion", e.path, e.value)
+}
+
+func displayPathForWarning(root, path string) string {
+	if rel, err := filepath.Rel(root, path); err == nil && rel != ".." && !filepath.IsAbs(rel) {
+		slashed := filepath.ToSlash(rel)
+		if !hasParentPrefix(slashed) {
+			return slashed
+		}
+	}
+	return path
+}
+
+func hasParentPrefix(slashed string) bool {
+	return len(slashed) >= 3 && slashed[:3] == "../"
+}
+
+func runLineEndingCmd(cmd *cobra.Command, args []string, defaultEOL file.EndOfLine) error {
 	all, err := cmd.Flags().GetBool("all")
 	if err != nil {
 		fmt.Println("Error getting all flag: ", err)
-		return
+		return nil
+	}
+
+	auto, err := cmd.Flags().GetBool("auto")
+	if err != nil {
+		fmt.Println("Error getting auto flag: ", err)
+		return nil
 	}
 
 	if len(args) == 0 && !all {
 		fmt.Println("Please provide a file path")
-		return
+		return nil
+	}
+
+	root, err := os.Getwd()
+	if err != nil {
+		fmt.Println(err)
+		return nil
+	}
+
+	var ec *file.EditorConfig
+	if auto {
+		loaded, found, err := file.LoadEditorConfig(root)
+		if err != nil {
+			fmt.Println("Error reading .editorconfig: ", err)
+			return nil
+		}
+		if found {
+			ec = loaded
+		}
 	}
 
 	if all {
-		err = spinner.New().
-			Title("Converting all files to LF").
-			Action(func() {
-				files, err := file.GetAllProgramFiles()
-				if err != nil {
-					fmt.Println(err)
-					return
-				}
+		title := "Converting all files to CRLF"
+		if ec != nil {
+			title = "Converting all files using .editorconfig"
+		} else if defaultEOL == file.EndOfLineLF {
+			title = "Converting all files to LF"
+		}
 
-				for _, file := range files {
-					err = fileToLf(file)
-					if err != nil {
-						fmt.Println(err)
-						return
-					}
-				}
+		err = spinner.New().
+			Title(title).
+			ActionWithErr(func(context.Context) error {
+				return convertAllLineEndingsInDir(root, ec, defaultEOL)
 			}).
 			Run()
 		if err != nil {
-			fmt.Println("Error running spinner: ", err)
+			var unsupportedErr *unsupportedEndOfLineError
+			if errors.As(err, &unsupportedErr) {
+				return err
+			}
+			fmt.Println(err)
 		}
 
-		return
+		return nil
 	}
 
-	path := args[0]
-
-	err = fileToLf(path)
+	path, err := filepath.Abs(args[0])
 	if err != nil {
+		fmt.Println("Error resolving path: ", err)
+		return nil
+	}
+
+	err = convertFileLineEnding(root, path, ec, defaultEOL)
+	if err != nil {
+		var unsupportedErr *unsupportedEndOfLineError
+		if errors.As(err, &unsupportedErr) {
+			return err
+		}
 		fmt.Println("Error converting encoding: ", err)
-		return
+		return nil
+	}
+
+	return nil
+}
+
+func resolveLineEnding(root, path string, ec *file.EditorConfig, defaultEOL file.EndOfLine) file.EndOfLine {
+	if ec != nil {
+		if eol, matched := ec.EndOfLineForFile(root, path); matched {
+			return eol
+		}
+	}
+
+	return defaultEOL
+}
+
+func convertFileLineEnding(root, path string, ec *file.EditorConfig, defaultEOL file.EndOfLine) error {
+	switch resolveLineEnding(root, path, ec, defaultEOL) {
+	case file.EndOfLineLF:
+		return fileToLf(path)
+	case file.EndOfLineCRLF:
+		return fileToCrlf(path)
+	case file.EndOfLineCR:
+		return &unsupportedEndOfLineError{
+			path:  displayPathForWarning(root, path),
+			value: "cr",
+		}
+	case file.EndOfLineUnset:
+		return nil
+	default:
+		return nil
 	}
 }
 
-func crlfCmdRun(cmd *cobra.Command, args []string) {
-	all, err := cmd.Flags().GetBool("all")
+func convertAllLineEndingsInDir(root string, ec *file.EditorConfig, defaultEOL file.EndOfLine) error {
+	files, err := file.GetAllProgramFilesInDir(root)
 	if err != nil {
-		fmt.Println("Error getting all flag: ", err)
-		return
+		return err
 	}
 
-	if len(args) == 0 && !all {
-		fmt.Println("Please provide a file path")
-		return
-	}
-
-	if all {
-		err = spinner.New().
-			Title("Converting all files to CRLF").
-			Action(func() {
-				files, err := file.GetAllProgramFiles()
-				if err != nil {
-					fmt.Println(err)
-					return
-				}
-
-				for _, file := range files {
-					err = fileToCrlf(file)
-					if err != nil {
-						fmt.Println(err)
-						return
-					}
-				}
-			}).
-			Run()
-		if err != nil {
-			fmt.Println("Error running spinner: ", err)
+	for _, f := range files {
+		if err := convertFileLineEnding(root, f, ec, defaultEOL); err != nil {
+			return err
 		}
-
-		return
 	}
 
-	path := args[0]
-
-	err = fileToCrlf(path)
-	if err != nil {
-		fmt.Println("Error converting encoding: ", err)
-		return
-	}
+	return nil
 }
 
 func fileToLf(file string) error {

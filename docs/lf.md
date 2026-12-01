@@ -7,15 +7,16 @@ Multi-byte UTF-8 sequences are never corrupted — the converter is byte-aware a
 ## Usage
 
 ```
-cw lf   [filePath]  [-a]
-cw crlf [filePath]  [-a]
+cw lf   [filePath]  [-a] [--auto]
+cw crlf [filePath]  [-a] [--auto]
 ```
 
 ## Flags
 
-| Flag          | Description                                                            |
-| ------------- | ---------------------------------------------------------------------- |
-| `-a`, `--all` | Recursively convert all recognised text files in the current directory |
+| Flag          | Description                                                                                                       |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `-a`, `--all` | Recursively convert all recognised text files in the current directory                                            |
+| `--auto`      | Read `end_of_line` rules from `.editorconfig` in the current directory if present; falls back to `lf`/`crlf` when no `.editorconfig` is found or no rule matches |
 
 ## Examples
 
@@ -27,6 +28,11 @@ cw crlf src/main.cs
 # convert all source files under cwd
 cw lf -a
 cw crlf -a
+
+# convert using .editorconfig rules in cwd (falling back to lf/crlf if absent)
+cw lf -a --auto
+cw crlf -a --auto
+cw lf build.bat --auto
 ```
 
 ## Supported file extensions
